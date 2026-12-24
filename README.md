@@ -29,7 +29,7 @@
 |---|---|
 | Server | Linux dengan cPanel & WHM, UAPI, dan `autossl_check` |
 | Akses | `root` lewat WHM Terminal atau SSH dengan `sudo` |
-| Terminal | Bash 4.4 atau lebih baru dan `jq` 1.6 atau lebih baru |
+| Terminal | Bash 4.4 atau lebih baru dengan `awk` dan `jq` 1.6 atau lebih baru |
 | AutoSSL | Provider aktif di **WHM → SSL/TLS → Manage AutoSSL** dan fitur AutoSSL aktif untuk akun tujuan |
 
 Kalau `jq` belum tersedia, pilih perintah yang sesuai dengan server.
@@ -46,19 +46,19 @@ Jalankan dari **WHM → Server Configuration → Terminal** sebagai root. Untuk 
 **Sekali jalan dengan curl**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/restugbk/autossl-manager-cpanel/main/autossl-manager.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/restugbk/autossl-manager/main/autossl-manager.sh)
 ```
 
 Kalau sudah yakin ingin menyertakan **semua domain dalam satu akun**, tambahkan `--aktif` agar langsung diminta username tanpa membuka menu.
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/restugbk/autossl-manager-cpanel/main/autossl-manager.sh) --aktif
+bash <(curl -fsSL https://raw.githubusercontent.com/restugbk/autossl-manager/main/autossl-manager.sh) --aktif
 ```
 
 **Sekali jalan dengan wget**
 
 ```bash
-bash <(wget -qO- https://raw.githubusercontent.com/restugbk/autossl-manager-cpanel/main/autossl-manager.sh)
+bash <(wget -qO- https://raw.githubusercontent.com/restugbk/autossl-manager/main/autossl-manager.sh)
 ```
 
 **Simpan di server untuk dipakai berulang kali**
@@ -120,7 +120,13 @@ Contoh di bawah dijalankan dari folder repo sebagai root. Ganti `demouser` denga
 - `--run` dapat meminta dan memasang sertifikat sesuai kebijakan WHM. Untuk pemeriksaan tanpa perubahan, gunakan `--cek`.
 - Jika penerbitan tertunda atau gagal, lihat **WHM → SSL/TLS → Manage AutoSSL → Logs**. Periksa DNS dan hasil validasi domain (DCV). Perubahan pengecualian tetap tersimpan meski penerbitan gagal.
 - `TLS Status: OK` menunjukkan kondisi sertifikat pada server. Buka website lewat HTTPS untuk memeriksa aplikasi dan koneksi publik secara terpisah.
-- Dalam mode perintah langsung, kode keluar `0` berarti perintah selesai, `1` berarti terjadi kesalahan, dan `2` berarti cPanel melaporkan masalah AutoSSL. Kode `0` tidak menjamin semua website bisa diakses.
+- Dalam mode perintah langsung, kode keluar `0` berarti perintah selesai, `1` berarti terjadi kesalahan, dan `2` berarti UAPI mencatat masalah atau log memuat `COMPLETELY_EXCLUDED` untuk setidaknya satu website. Kode `0` tidak menjamin semua website bisa diakses.
+
+## 🔎 Membaca hasil di v1.0.1
+
+Jika log berisi `COMPLETELY_EXCLUDED`, AutoSSL melewati website tersebut walaupun ringkasan cPanel menyebut cakupan optimal. Menu **2** mempertahankan daftar pengecualian. Lihat **3** untuk memeriksa nama yang dikecualikan. Biarkan pengecualian yang memang disengaja.
+
+Daftar masalah UAPI yang kosong ditampilkan sebagai informasi. Untuk memastikan penerbitan, lihat hasil pemasangan pada setiap website dan periksa sertifikat yang disajikan lewat HTTPS.
 
 ## 📚 Referensi
 

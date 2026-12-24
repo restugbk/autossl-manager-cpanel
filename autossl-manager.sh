@@ -19,7 +19,7 @@ export LC_ALL=C
 readonly CP=/usr/local/cpanel
 readonly USERS=/var/cpanel/users
 readonly STORE=/root/.autossl-manager
-readonly VERSION=1.0.0
+readonly VERSION=1.0.1
 
 reset='' bold='' cyan='' blue='' green='' yellow='' red='' pink='' gray=''
 if [[ -t 1 && -z ${NO_COLOR:-} && ${TERM:-} != dumb ]]; then
@@ -59,6 +59,7 @@ requirements() {
     (( EUID == 0 )) || { fail 'Jalankan sebagai root dari WHM Terminal atau gunakan sudo bash.'; return 1; }
     [[ -x $CP/bin/uapi && -x $CP/bin/autossl_check && -d $USERS ]] ||
         { fail 'UAPI atau AutoSSL tidak ditemukan. Gunakan server cPanel & WHM.'; return 1; }
+    command -v awk >/dev/null || { fail 'awk belum tersedia di server.'; return 1; }
     command -v jq >/dev/null || { fail 'Pasang jq melalui dnf install jq atau apt install jq.'; return 1; }
 }
 
@@ -121,7 +122,10 @@ problems() {
         jq . <<< "$data"
         return 2
     fi
-    ok 'cPanel tidak mencatat masalah AutoSSL. Uji HTTPS situs secara terpisah.'
+    if [[ $excluded != '[]' ]]; then
+        warn "$(jq 'length' <<< "$excluded") nama ada di daftar pengecualian. Cek menu 3 untuk rinciannya."
+    fi
+    info 'Daftar masalah UAPI kosong. Lihat status TLS tiap website di log dan uji HTTPS secara terpisah.'
 }
 
 show_status() {
@@ -134,11 +138,33 @@ show_status() {
 }
 
 run_check() {
+    local -a pipeline
+    local api_rc=0
     info "Menjalankan AutoSSL untuk $account …"
-    "$CP/bin/autossl_check" --user="$account" ||
-        { fail 'AutoSSL gagal dijalankan. Periksa WHM → Manage AutoSSL → Logs.'; return 1; }
+    # Tetap tampilkan log langsung. Kode 42 menandai setidaknya satu situs
+    # yang dilewati. Status awal Defective bisa pulih pada akhir proses.
+    "$CP/bin/autossl_check" --user="$account" 2>&1 | awk '
+        { print; fflush() }
+        /COMPLETELY_EXCLUDED/ { skipped = 1 }
+        END { if (skipped) exit 42 }'
+    pipeline=("${PIPESTATUS[@]}")
+    if (( pipeline[0] != 0 )); then
+        fail 'AutoSSL gagal dijalankan. Periksa WHM → Manage AutoSSL → Logs.'
+        return 1
+    fi
     title 'Hasil pemeriksaan akun'
-    problems
+    case ${pipeline[1]} in
+        42)
+            warn 'COMPLETELY_EXCLUDED — AutoSSL melewati setidaknya satu website.'
+            warn 'Untuk menyertakan semua nama, pilih menu 1. Untuk nama tertentu, pilih 4 lalu 2.'
+            ;;
+        0) ;;
+        *) fail 'Gagal membaca log AutoSSL. Periksa WHM → Manage AutoSSL → Logs.'; return 1 ;;
+    esac
+    problems || api_rc=$?
+    if (( api_rc != 0 )); then return "$api_rc"; fi
+    if (( pipeline[1] == 42 )); then return 2; fi
+    return 0
 }
 
 save_backup() (
