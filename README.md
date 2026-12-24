@@ -46,19 +46,19 @@ Jalankan dari **WHM → Server Configuration → Terminal** sebagai root. Untuk 
 **Sekali jalan dengan curl**
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/restugbk/autossl-manager/main/autossl-manager.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/restugbk/autossl-manager-cpanel/main/autossl-manager.sh)
 ```
 
 Kalau sudah yakin ingin menyertakan **semua domain dalam satu akun**, tambahkan `--aktif` agar langsung diminta username tanpa membuka menu.
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/restugbk/autossl-manager/main/autossl-manager.sh) --aktif
+bash <(curl -fsSL https://raw.githubusercontent.com/restugbk/autossl-manager-cpanel/main/autossl-manager.sh) --aktif
 ```
 
 **Sekali jalan dengan wget**
 
 ```bash
-bash <(wget -qO- https://raw.githubusercontent.com/restugbk/autossl-manager/main/autossl-manager.sh)
+bash <(wget -qO- https://raw.githubusercontent.com/restugbk/autossl-manager-cpanel/main/autossl-manager.sh)
 ```
 
 **Simpan di server untuk dipakai berulang kali**
